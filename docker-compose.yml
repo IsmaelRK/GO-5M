@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: dgo-postgres
+    environment:
+      POSTGRES_USER: dgo
+      POSTGRES_PASSWORD: dgo
+      POSTGRES_DB: dgo
+      POSTGRES_INITDB_ARGS: "--locale=C"
+    ports:
+      - "5432:5432"
+    command:
+    # Configurações de performance para o PostgreSQL, baseadas em recomendações, não refletindo necessariamente a realidade do seu ambiente ou o melhor ajuste.
+      - "postgres"
+      - "-c"
+      - "shared_buffers=2GB"
+      - "-c"
+      - "max_wal_size=8GB"
+      - "-c"
+      - "min_wal_size=2GB"
+      - "-c"
+      - "checkpoint_timeout=30min"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      - "-c"
+      - "wal_buffers=128MB"
+      - "-c"
+      - "wal_compression=lz4"
+      - "-c"
+      - "synchronous_commit=off"
+      - "-c"
+      - "maintenance_work_mem=1GB"
+      - "-c"
+      - "work_mem=64MB"
+      - "-c"
+      - "effective_io_concurrency=200"
+    volumes:
+      - dgo-pgdata:/var/lib/postgresql/data
+      # roda o schema só na primeira vez, quando o volume ainda está vazio
+      - ./internal/store/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dgo -d dgo"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  dgo-pgdata:
+
